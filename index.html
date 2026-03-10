@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gomoku</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes pulse-win {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            50% { transform: scale(1.15); box-shadow: 0 0 20px 10px rgba(34, 197, 94, 0.3); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(139, 92, 246, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.8); }
+        }
+        .winning-cell {
+            animation: pulse-win 0.6s ease-in-out infinite;
+            background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+            transform: scale(1.1);
+            z-index: 10;
+        }
+        .cell-pop {
+            animation: fadeIn 0.15s ease-out;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+        }
+        .board-container {
+            background: linear-gradient(145deg, #f5f3ff 0%, #ede9fe 100%);
+            border: 3px solid #8b5cf6;
+        }
+        .game-cell {
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+        .game-cell:hover:not(.occupied) {
+            background: rgba(139, 92, 246, 0.2);
+            transform: scale(1.1);
+        }
+        .game-cell.occupied {
+            cursor: not-allowed;
+        }
+        .player-x {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+        }
+        .player-o {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+        }
+        .score-card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        .turn-indicator {
+            animation: glow 2s ease-in-out infinite;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #6b7280, #4b5563);
+            transition: all 0.2s ease;
+        }
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #4b5563, #374151);
+            transform: translateY(-2px);
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #e5e7eb;
+            border-radius: 4px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #8b5cf6;
+            border-radius: 4px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: #7c3aed;
+        }
+        .last-move {
+            box-shadow: 0 0 0 3px #fbbf24, 0 0 15px rgba(251, 191, 36, 0.6);
+        }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg flex items-center justify-center p-2 md:p-4">
+    <div class="w-full max-w-6xl">
+        <!-- Header -->
+        <div class="text-center mb-4 animate-[slideIn_0.5s_ease-out]">
+            <h1 class="text-3xl md:text-5xl font-bold text-white mb-2 drop-shadow-lg">
+                🎮 Gomoku - Ăn 5 Thắng
+            </h1>
+            <p class="text-purple-200 text-sm md:text-base">Game Caro 1000 ô - 2 Người Chơi</p>
+        </div>
+
+        <!-- Score Board -->
+        <div class="flex justify-between items-center mb-4 gap-2 md:gap-4">
+            <div class="score-card flex-1 rounded-2xl p-3 md:p-4 shadow-xl border-2 border-red-200">
+                <div class="text-center">
+                    <div class="text-2xl md:text-4xl font-bold text-red-600" id="scoreX">0</div>
+                    <div class="text-sm md:text-base font-semibold text-gray-700">Người X</div>
+                    <div class="text-xs text-gray-500 mt-1" id="playerXStatus">⬅️ Đang chơi</div>
+                </div>
+            </div>
+            
+            <div class="score-card rounded-2xl p-3 md:p-4 shadow-xl text-center min-w-[80px] md:min-w-[120px]">
+                <div class="text-xl md:text-2xl font-bold text-gray-400">VS</div>
+                <div class="text-xs text-gray-500 mt-1" id="roundInfo">Ván: 1</div>
+                <div class="text-xs text-gray-500" id="moveCount">Nước: 0</div>
+            </div>
+            
+            <div class="score-card flex-1 rounded-2xl p-3 md:p-4 shadow-xl border-2 border-blue-200">
+                <div class="text-center">
+                    <div class="text-2xl md:text-4xl font-bold text-blue-600" id="scoreO">0</div>
+                    <div class="text-sm md:text-base font-semibold text-gray-700">Người O</div>
+                    <div class="text-xs text-gray-500 mt-1" id="playerOStatus"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Turn Indicator -->
+        <div class="text-center mb-4">
+            <div id="turnIndicator" class="turn-indicator inline-block px-6 py-3 rounded-full bg-gradient-to-r from-red-600 to-red-700 text-white font-bold shadow-lg text-lg">
+                🔴 Lượt của <span id="currentPlayer">X</span>
+            </div>
+        </div>
+
+        <!-- Game Board Container -->
+        <div class="board-container rounded-2xl shadow-2xl p-2 md:p-4 overflow-hidden">
+            <div id="boardScroll" class="overflow-auto max-h-[50vh] md:max-h-[60vh] scrollbar-thin rounded-xl">
+                <div id="gameBoard" class="grid gap-0.5 p-2" style="grid-template-columns: repeat(25, minmax(0, 1fr));">
+                    <!-- Cells will be generated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Status Message -->
+        <div id="gameMessage" class="text-center mt-4 h-10 text-lg md:text-xl font-bold text-white drop-shadow-lg"></div>
+
+        <!-- Control Buttons -->
+        <div class="flex gap-3 mt-4">
+            <button id="restartBtn" class="btn-primary flex-1 text-white py-3 px-4 md:px-6 rounded-xl font-bold shadow-lg text-sm md:text-base">
+                🔄 Ván Mới
+            </button>
+            <button id="undoBtn" class="btn-secondary flex-1 text-white py-3 px-4 md:px-6 rounded-xl font-bold shadow-lg text-sm md:text-base">
+                ↩️ Hoàn Tác
+            </button>
+            <button id="resetBtn" class="btn-secondary flex-1 text-white py-3 px-4 md:px-6 rounded-xl font-bold shadow-lg text-sm md:text-base">
+                🗑️ Reset All
+            </button>
+        </div>
+
+        <!-- Instructions -->
+        <div class="mt-4 text-center text-xs md:text-sm text-purple-200 bg-white/10 backdrop-blur-sm rounded-xl p-3 md:p-4">
+            <p class="font-bold text-white mb-2">📜 Luật chơi:</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-left">
+                <p>• Người X đi trước, sau đó đổi lượt</p>
+                <p>• Đặt 5 ký tự liên tiếp theo hàng, cột hoặc đường chéo để thắng</p>
+                <p>• Bàn cờ 25x40 = 1000 ô - Cuộn để di chuyển</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const BOARD_ROWS = 40;
+        const BOARD_COLS = 25;
+        const WIN_COUNT = 5;
+        const TOTAL_CELLS = BOARD_ROWS * BOARD_COLS;
+
+        // Game State
+        let board = new Array(TOTAL_CELLS).fill('');
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let scores = { X: 0, O: 0 };
+        let roundNumber = 1;
+        let moveHistory = [];
+        let moveCount = 0;
+
+        // DOM Elements
+        const gameBoard = document.getElementById('gameBoard');
+        const turnIndicator = document.getElementById('turnIndicator');
+        const currentPlayerSpan = document.getElementById('currentPlayer');
+        const gameMessage = document.getElementById('gameMessage');
+        const scoreX = document.getElementById('scoreX');
+        const scoreO = document.getElementById('scoreO');
+        const playerXStatus = document.getElementById('playerXStatus');
+        const playerOStatus = document.getElementById('playerOStatus');
+        const roundInfo = document.getElementById('roundInfo');
+        const moveCountDisplay = document.getElementById('moveCount');
+        const restartBtn = document.getElementById('restartBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const boardScroll = document.getElementById('boardScroll');
+
+        // Initialize game board
+        function initBoard() {
+            gameBoard.innerHTML = '';
+            for (let i = 0; i < TOTAL_CELLS; i++) {
+                const cell = document.createElement('button');
+                cell.className = 'game-cell aspect-square bg-white rounded-sm shadow-sm border border-purple-200 text-sm md:text-base font-bold';
+                cell.dataset.index = i;
+                cell.addEventListener('click', handleCellClick);
+                gameBoard.appendChild(cell);
+            }
+        }
+
+        // Handle cell click
+        function handleCellClick(e) {
+            const cell = e.target;
+            const index = parseInt(cell.dataset.index);
+
+            if (board[index] !== '' || !gameActive) return;
+
+            // Make move
+            makeMove(index, cell);
+
+            // Check for winner
+            const winningPattern = checkWinner(index);
+            if (winningPattern) {
+                endGame(currentPlayer, winningPattern);
+                return;
+            }
+
+            // Check for draw
+            if (moveCount >= TOTAL_CELLS) {
+                endGame('draw');
+                return;
+            }
+
+            // Switch player
+            switchPlayer();
+        }
+
+        // Make a move
+        function makeMove(index, cell) {
+            board[index] = currentPlayer;
+            moveHistory.push({ index, player: currentPlayer });
+            moveCount++;
+            
+            cell.textContent = currentPlayer;
+            cell.classList.add('cell-pop', 'occupied');
+            
+            // Remove last move indicator from previous cell
+            const lastMoveCell = document.querySelector('.last-move');
+            if (lastMoveCell) {
+                lastMoveCell.classList.remove('last-move');
+            }
+            
+            // Add last move indicator
+            cell.classList.add('last-move');
+            
+            // Set color based on player
+            if (currentPlayer === 'X') {
+                cell.classList.add('player-x', 'text-white');
+            } else {
+                cell.classList.add('player-o', 'text-white');
+            }
+
+            updateMoveCount();
+        }
+
+        // Check for winner (optimized for 5 in a row)
+        function checkWinner(lastIndex) {
+            const directions = [
+                [1, 0],                   // Horizontal
+                [0, 1],                   // Vertical
+                [1, 1],                   // Diagonal \
+                [1, -1]                   // Diagonal /
+            ];
+
+            const row = Math.floor(lastIndex / BOARD_COLS);
+            const col = lastIndex % BOARD_COLS;
+
+            for (const [dx, dy] of directions) {
+                const pattern = getWinningPattern(row, col, dx, dy);
+                if (pattern && pattern.length >= WIN_COUNT) {
+                    return pattern;
+                }
+            }
+            return null;
+        }
+
+        // Get winning pattern in a direction
+        function getWinningPattern(row, col, dx, dy) {
+            const pattern = [{ row, col }];
+            const player = board[row * BOARD_COLS + col];
+
+            // Check forward direction
+            for (let i = 1; i < WIN_COUNT; i++) {
+                const newRow = row + dx * i;
+                const newCol = col + dy * i;
+                if (isValidPosition(newRow, newCol) && board[newRow * BOARD_COLS + newCol] === player) {
+                    pattern.push({ row: newRow, col: newCol });
+                } else {
+                    break;
+                }
+            }
+
+            // Check backward direction
+            for (let i = 1; i < WIN_COUNT; i++) {
+                const newRow = row - dx * i;
+                const newCol = col - dy * i;
+                if (isValidPosition(newRow, newCol) && board[newRow * BOARD_COLS + newCol] === player) {
+                    pattern.push({ row: newRow, col: newCol });
+                } else {
+                    break;
+                }
+            }
+
+            return pattern.length >= WIN_COUNT ? pattern : null;
+        }
+
+        // Check if position is valid
+        function isValidPosition(row, col) {
+            return row >= 0 && row < BOARD_ROWS && col >= 0 && col < BOARD_COLS;
+        }
+
+        // End game
+        function endGame(winner, pattern = null) {
+            gameActive = false;
+            
+            if (winner === 'draw') {
+                gameMessage.textContent = '🤝 Hòa nhau!';
+                gameMessage.className = 'text-center mt-4 h-10 text-lg md:text-xl font-bold text-yellow-300 drop-shadow-lg';
+            } else {
+                scores[winner]++;
+                updateScores();
+                gameMessage.textContent = `🎉 Người ${winner} thắng!`;
+                gameMessage.className = 'text-center mt-4 h-10 text-lg md:text-xl font-bold text-green-300 drop-shadow-lg';
+                
+                // Highlight winning cells
+                if (pattern) {
+                    pattern.forEach(({ row, col }) => {
+                        const index = row * BOARD_COLS + col;
+                        const cell = gameBoard.children[index];
+                        cell.classList.add('winning-cell');
+                    });
+                }
+            }
+        }
+
+        // Switch player
+        function switchPlayer() {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updateTurnIndicator();
+        }
+
+        // Update turn indicator
+        function updateTurnIndicator() {
+            currentPlayerSpan.textContent = currentPlayer;
+            if (currentPlayer === 'X') {
+                turnIndicator.className = 'turn-indicator inline-block px-6 py-3 rounded-full bg-gradient-to-r from-red-600 to-red-700 text-white font-bold shadow-lg text-lg';
+                playerXStatus.textContent = '⬅️ Đang chơi';
+                playerOStatus.textContent = '';
+            } else {
+                turnIndicator.className = 'turn-indicator inline-block px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold shadow-lg text-lg';
+                playerXStatus.textContent = '';
+                playerOStatus.textContent = '⬅️ Đang chơi';
+            }
+        }
+
+        // Update scores display
+        function updateScores() {
+            scoreX.textContent = scores.X;
+            scoreO.textContent = scores.O;
+        }
+
+        // Update move count
+        function updateMoveCount() {
+            moveCountDisplay.textContent = `Nước: ${moveCount}`;
+        }
+
+        // Undo last move
+        function undoMove() {
+            if (moveHistory.length === 0 || !gameActive) return;
+
+            const lastMove = moveHistory.pop();
+            board[lastMove.index] = '';
+            moveCount--;
+
+            const cell = gameBoard.children[lastMove.index];
+            cell.textContent = '';
+            cell.className = 'game-cell aspect-square bg-white rounded-sm shadow-sm border border-purple-200 text-sm md:text-base font-bold';
+
+            // Update last move indicator
+            const lastMoveCell = document.querySelector('.last-move');
+            if (lastMoveCell) {
+                lastMoveCell.classList.remove('last-move');
+            }
+            if (moveHistory.length > 0) {
+                const prevMove = moveHistory[moveHistory.length - 1];
+                gameBoard.children[prevMove.index].classList.add('last-move');
+            }
+
+            // Switch back to previous player
+            currentPlayer = lastMove.player;
+            updateTurnIndicator();
+            updateMoveCount();
+            
+            // Clear any game message
+            gameMessage.textContent = '';
+        }
+
+        // Restart game (new round)
+        function restartGame() {
+            board = new Array(TOTAL_CELLS).fill('');
+            gameActive = true;
+            currentPlayer = 'X';
+            roundNumber++;
+            moveHistory = [];
+            moveCount = 0;
+
+            const cells = gameBoard.children;
+            for (let cell of cells) {
+                cell.textContent = '';
+                cell.className = 'game-cell aspect-square bg-white rounded-sm shadow-sm border border-purple-200 text-sm md:text-base font-bold';
+            }
+
+            gameMessage.textContent = '';
+            roundInfo.textContent = `Ván: ${roundNumber}`;
+            updateMoveCount();
+            updateTurnIndicator();
+        }
+
+        // Reset all scores
+        function resetAll() {
+            scores = { X: 0, O: 0 };
+            roundNumber = 1;
+            updateScores();
+            restartGame();
+        }
+
+        // Event listeners
+        restartBtn.addEventListener('click', restartGame);
+        undoBtn.addEventListener('click', undoMove);
+        resetBtn.addEventListener('click', resetAll);
+
+        // Initialize game
+        initBoard();
+        updateTurnIndicator();
+    </script>
+</body>
+</html>
