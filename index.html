@@ -99,14 +99,85 @@
         .last-move {
             box-shadow: 0 0 0 3px #fbbf24, 0 0 15px rgba(251, 191, 36, 0.6);
         }
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background: linear-gradient(145deg, #f5f3ff 0%, #ede9fe 100%);
+            animation: fadeIn 0.3s ease-out;
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+        }
+        .tab-inactive {
+            background: rgba(139, 92, 246, 0.1);
+            color: #6b7280;
+        }
+        .tab-inactive:hover {
+            background: rgba(139, 92, 246, 0.2);
+        }
     </style>
 </head>
 <body class="min-h-screen gradient-bg flex items-center justify-center p-2 md:p-4">
+
+    <!-- Player Registration Modal -->
+    <div id="playerModal" class="fixed inset-0 z-50 flex items-center justify-center modal-overlay">
+        <div class="modal-content rounded-2xl p-6 md:p-8 shadow-2xl w-full max-w-md mx-4 border-2 border-purple-300">
+            <h2 class="text-2xl font-bold text-purple-800 text-center mb-6">Nhập tên người chơi</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Người chơi X (Đỏ)</label>
+                    <input id="inputPlayerX" type="text" placeholder="Nhập tên..." maxlength="50"
+                        class="w-full px-4 py-3 rounded-xl border-2 border-red-300 focus:border-red-500 focus:outline-none text-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Người chơi O (Xanh)</label>
+                    <input id="inputPlayerO" type="text" placeholder="Nhập tên..." maxlength="50"
+                        class="w-full px-4 py-3 rounded-xl border-2 border-blue-300 focus:border-blue-500 focus:outline-none text-lg">
+                </div>
+                <div id="modalError" class="text-red-500 text-sm text-center hidden"></div>
+                <button id="startGameBtn" class="btn-primary w-full text-white py-3 rounded-xl font-bold text-lg shadow-lg mt-2">
+                    Bắt đầu chơi
+                </button>
+            </div>
+            <div class="mt-4 flex gap-2">
+                <button id="showLeaderboardBtn" class="flex-1 text-purple-600 font-semibold text-sm py-2 rounded-xl border border-purple-300 hover:bg-purple-50 transition">
+                    Bảng xếp hạng
+                </button>
+                <button id="showHistoryBtn" class="flex-1 text-purple-600 font-semibold text-sm py-2 rounded-xl border border-purple-300 hover:bg-purple-50 transition">
+                    Lịch sử đấu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaderboard / History Modal -->
+    <div id="statsModal" class="fixed inset-0 z-50 flex items-center justify-center modal-overlay hidden">
+        <div class="modal-content rounded-2xl p-6 shadow-2xl w-full max-w-lg mx-4 border-2 border-purple-300 max-h-[80vh] flex flex-col">
+            <div class="flex gap-2 mb-4">
+                <button id="tabLeaderboard" class="flex-1 py-2 rounded-xl font-bold text-sm transition tab-active">
+                    Bảng xếp hạng
+                </button>
+                <button id="tabHistory" class="flex-1 py-2 rounded-xl font-bold text-sm transition tab-inactive">
+                    Lịch sử đấu
+                </button>
+            </div>
+            <div id="statsContent" class="overflow-auto flex-1 scrollbar-thin">
+                <div class="text-center text-gray-500 py-8">Đang tải...</div>
+            </div>
+            <button id="closeStatsBtn" class="mt-4 w-full py-2 rounded-xl border-2 border-purple-300 text-purple-700 font-bold hover:bg-purple-50 transition">
+                Đóng
+            </button>
+        </div>
+    </div>
+
     <div class="w-full max-w-6xl">
         <!-- Header -->
         <div class="text-center mb-4 animate-[slideIn_0.5s_ease-out]">
             <h1 class="text-3xl md:text-5xl font-bold text-white mb-2 drop-shadow-lg">
-                🎮 Gomoku - Ăn 5 Thắng
+                Gomoku - Ăn 5 Thắng
             </h1>
             <p class="text-purple-200 text-sm md:text-base">Game Caro 1000 ô - 2 Người Chơi</p>
         </div>
@@ -116,21 +187,21 @@
             <div class="score-card flex-1 rounded-2xl p-3 md:p-4 shadow-xl border-2 border-red-200">
                 <div class="text-center">
                     <div class="text-2xl md:text-4xl font-bold text-red-600" id="scoreX">0</div>
-                    <div class="text-sm md:text-base font-semibold text-gray-700">Người X</div>
-                    <div class="text-xs text-gray-500 mt-1" id="playerXStatus">⬅️ Đang chơi</div>
+                    <div class="text-sm md:text-base font-semibold text-gray-700" id="playerXName">Người X</div>
+                    <div class="text-xs text-gray-500 mt-1" id="playerXStatus"></div>
                 </div>
             </div>
-            
+
             <div class="score-card rounded-2xl p-3 md:p-4 shadow-xl text-center min-w-[80px] md:min-w-[120px]">
                 <div class="text-xl md:text-2xl font-bold text-gray-400">VS</div>
                 <div class="text-xs text-gray-500 mt-1" id="roundInfo">Ván: 1</div>
                 <div class="text-xs text-gray-500" id="moveCount">Nước: 0</div>
             </div>
-            
+
             <div class="score-card flex-1 rounded-2xl p-3 md:p-4 shadow-xl border-2 border-blue-200">
                 <div class="text-center">
                     <div class="text-2xl md:text-4xl font-bold text-blue-600" id="scoreO">0</div>
-                    <div class="text-sm md:text-base font-semibold text-gray-700">Người O</div>
+                    <div class="text-sm md:text-base font-semibold text-gray-700" id="playerOName">Người O</div>
                     <div class="text-xs text-gray-500 mt-1" id="playerOStatus"></div>
                 </div>
             </div>
@@ -139,7 +210,7 @@
         <!-- Current Turn Indicator -->
         <div class="text-center mb-4">
             <div id="turnIndicator" class="turn-indicator inline-block px-6 py-3 rounded-full bg-gradient-to-r from-red-600 to-red-700 text-white font-bold shadow-lg text-lg">
-                🔴 Lượt của <span id="currentPlayer">X</span>
+                Lượt của <span id="currentPlayer">X</span>
             </div>
         </div>
 
@@ -147,7 +218,6 @@
         <div class="board-container rounded-2xl shadow-2xl p-2 md:p-4 overflow-hidden">
             <div id="boardScroll" class="overflow-auto max-h-[50vh] md:max-h-[60vh] scrollbar-thin rounded-xl">
                 <div id="gameBoard" class="grid gap-0.5 p-2" style="grid-template-columns: repeat(25, minmax(0, 1fr));">
-                    <!-- Cells will be generated by JavaScript -->
                 </div>
             </div>
         </div>
@@ -158,19 +228,22 @@
         <!-- Control Buttons -->
         <div class="flex gap-3 mt-4">
             <button id="restartBtn" class="btn-primary flex-1 text-white py-3 px-4 md:px-6 rounded-xl font-bold shadow-lg text-sm md:text-base">
-                🔄 Ván Mới
+                Ván Mới
             </button>
             <button id="undoBtn" class="btn-secondary flex-1 text-white py-3 px-4 md:px-6 rounded-xl font-bold shadow-lg text-sm md:text-base">
-                ↩️ Hoàn Tác
+                Hoàn Tác
+            </button>
+            <button id="statsBtn" class="btn-secondary flex-1 text-white py-3 px-4 md:px-6 rounded-xl font-bold shadow-lg text-sm md:text-base">
+                Thống kê
             </button>
             <button id="resetBtn" class="btn-secondary flex-1 text-white py-3 px-4 md:px-6 rounded-xl font-bold shadow-lg text-sm md:text-base">
-                🗑️ Reset All
+                Reset All
             </button>
         </div>
 
         <!-- Instructions -->
         <div class="mt-4 text-center text-xs md:text-sm text-purple-200 bg-white/10 backdrop-blur-sm rounded-xl p-3 md:p-4">
-            <p class="font-bold text-white mb-2">📜 Luật chơi:</p>
+            <p class="font-bold text-white mb-2">Luật chơi:</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-left">
                 <p>• Người X đi trước, sau đó đổi lượt</p>
                 <p>• Đặt 5 ký tự liên tiếp theo hàng, cột hoặc đường chéo để thắng</p>
@@ -189,11 +262,15 @@
         // Game State
         let board = new Array(TOTAL_CELLS).fill('');
         let currentPlayer = 'X';
-        let gameActive = true;
+        let gameActive = false; // starts false until players register
         let scores = { X: 0, O: 0 };
         let roundNumber = 1;
         let moveHistory = [];
         let moveCount = 0;
+
+        // Player State
+        let playerX = null; // { id, name }
+        let playerO = null; // { id, name }
 
         // DOM Elements
         const gameBoard = document.getElementById('gameBoard');
@@ -202,6 +279,8 @@
         const gameMessage = document.getElementById('gameMessage');
         const scoreX = document.getElementById('scoreX');
         const scoreO = document.getElementById('scoreO');
+        const playerXName = document.getElementById('playerXName');
+        const playerOName = document.getElementById('playerOName');
         const playerXStatus = document.getElementById('playerXStatus');
         const playerOStatus = document.getElementById('playerOStatus');
         const roundInfo = document.getElementById('roundInfo');
@@ -210,6 +289,221 @@
         const undoBtn = document.getElementById('undoBtn');
         const resetBtn = document.getElementById('resetBtn');
         const boardScroll = document.getElementById('boardScroll');
+
+        // Modal Elements
+        const playerModal = document.getElementById('playerModal');
+        const statsModal = document.getElementById('statsModal');
+        const inputPlayerX = document.getElementById('inputPlayerX');
+        const inputPlayerO = document.getElementById('inputPlayerO');
+        const startGameBtn = document.getElementById('startGameBtn');
+        const modalError = document.getElementById('modalError');
+        const statsBtn = document.getElementById('statsBtn');
+        const showLeaderboardBtn = document.getElementById('showLeaderboardBtn');
+        const showHistoryBtn = document.getElementById('showHistoryBtn');
+        const closeStatsBtn = document.getElementById('closeStatsBtn');
+        const tabLeaderboard = document.getElementById('tabLeaderboard');
+        const tabHistory = document.getElementById('tabHistory');
+        const statsContent = document.getElementById('statsContent');
+
+        // ========== API Helpers ==========
+        async function api(path, options = {}) {
+            const res = await fetch(`/api/${path}`, {
+                headers: { 'Content-Type': 'application/json' },
+                ...options,
+                body: options.body ? JSON.stringify(options.body) : undefined,
+            });
+            return res.json();
+        }
+
+        // Init DB tables on first load
+        async function initDB() {
+            try { await api('db-init'); } catch (e) { console.warn('DB init:', e); }
+        }
+
+        // Register or get player
+        async function registerPlayer(name) {
+            return api('players', { method: 'POST', body: { name } });
+        }
+
+        // Save completed game
+        async function saveGame(winner) {
+            const moves = moveHistory.map((m, i) => ({
+                playerId: m.player === 'X' ? playerX.id : playerO.id,
+                position: m.index,
+                moveNumber: i + 1,
+            }));
+            return api('games', {
+                method: 'POST',
+                body: {
+                    playerXId: playerX.id,
+                    playerOId: playerO.id,
+                    winner,
+                    totalMoves: moveCount,
+                    moves,
+                },
+            });
+        }
+
+        // Fetch leaderboard
+        async function fetchLeaderboard() {
+            return api('leaderboard');
+        }
+
+        // Fetch game history
+        async function fetchHistory() {
+            return api('games');
+        }
+
+        // ========== Player Modal ==========
+        startGameBtn.addEventListener('click', async () => {
+            const nameX = inputPlayerX.value.trim();
+            const nameO = inputPlayerO.value.trim();
+
+            if (!nameX || !nameO) {
+                modalError.textContent = 'Vui lòng nhập tên cả 2 người chơi';
+                modalError.classList.remove('hidden');
+                return;
+            }
+            if (nameX === nameO) {
+                modalError.textContent = 'Tên 2 người chơi không được trùng nhau';
+                modalError.classList.remove('hidden');
+                return;
+            }
+
+            startGameBtn.textContent = 'Đang kết nối...';
+            startGameBtn.disabled = true;
+
+            try {
+                const [resX, resO] = await Promise.all([
+                    registerPlayer(nameX),
+                    registerPlayer(nameO),
+                ]);
+
+                if (resX.error || resO.error) {
+                    throw new Error(resX.error || resO.error);
+                }
+
+                playerX = resX;
+                playerO = resO;
+                playerXName.textContent = playerX.name;
+                playerOName.textContent = playerO.name;
+
+                playerModal.classList.add('hidden');
+                gameActive = true;
+                updateTurnIndicator();
+            } catch (err) {
+                modalError.textContent = 'Lỗi kết nối: ' + err.message;
+                modalError.classList.remove('hidden');
+            } finally {
+                startGameBtn.textContent = 'Bắt đầu chơi';
+                startGameBtn.disabled = false;
+            }
+        });
+
+        // ========== Stats Modal ==========
+        let currentTab = 'leaderboard';
+
+        function openStats(tab = 'leaderboard') {
+            currentTab = tab;
+            statsModal.classList.remove('hidden');
+            updateTabUI();
+            loadStatsData();
+        }
+
+        function updateTabUI() {
+            if (currentTab === 'leaderboard') {
+                tabLeaderboard.className = 'flex-1 py-2 rounded-xl font-bold text-sm transition tab-active';
+                tabHistory.className = 'flex-1 py-2 rounded-xl font-bold text-sm transition tab-inactive';
+            } else {
+                tabLeaderboard.className = 'flex-1 py-2 rounded-xl font-bold text-sm transition tab-inactive';
+                tabHistory.className = 'flex-1 py-2 rounded-xl font-bold text-sm transition tab-active';
+            }
+        }
+
+        async function loadStatsData() {
+            statsContent.innerHTML = '<div class="text-center text-gray-500 py-8">Đang tải...</div>';
+            try {
+                if (currentTab === 'leaderboard') {
+                    const data = await fetchLeaderboard();
+                    renderLeaderboard(data);
+                } else {
+                    const data = await fetchHistory();
+                    renderHistory(data);
+                }
+            } catch (err) {
+                statsContent.innerHTML = '<div class="text-center text-red-500 py-8">Lỗi tải dữ liệu</div>';
+            }
+        }
+
+        function renderLeaderboard(data) {
+            if (!data.length) {
+                statsContent.innerHTML = '<div class="text-center text-gray-500 py-8">Chưa có dữ liệu</div>';
+                return;
+            }
+            const medals = ['🥇', '🥈', '🥉'];
+            let html = '<table class="w-full text-sm"><thead><tr class="text-gray-500 border-b">' +
+                '<th class="py-2 text-left">#</th><th class="text-left">Tên</th>' +
+                '<th class="text-center">Thắng</th><th class="text-center">Thua</th>' +
+                '<th class="text-center">Hòa</th><th class="text-center">Tỉ lệ</th></tr></thead><tbody>';
+
+            data.forEach((p, i) => {
+                const total = Number(p.wins) + Number(p.losses) + Number(p.draws);
+                const winRate = total > 0 ? Math.round((p.wins / total) * 100) : 0;
+                const rank = i < 3 ? medals[i] : `${i + 1}`;
+                html += `<tr class="border-b border-gray-100 hover:bg-purple-50">
+                    <td class="py-2">${rank}</td>
+                    <td class="font-semibold">${p.name}</td>
+                    <td class="text-center text-green-600 font-bold">${p.wins}</td>
+                    <td class="text-center text-red-600">${p.losses}</td>
+                    <td class="text-center text-gray-500">${p.draws}</td>
+                    <td class="text-center font-bold">${winRate}%</td>
+                </tr>`;
+            });
+
+            html += '</tbody></table>';
+            statsContent.innerHTML = html;
+        }
+
+        function renderHistory(data) {
+            if (!data.length) {
+                statsContent.innerHTML = '<div class="text-center text-gray-500 py-8">Chưa có ván đấu nào</div>';
+                return;
+            }
+            let html = '<div class="space-y-2">';
+            data.forEach(g => {
+                const date = new Date(g.ended_at).toLocaleString('vi-VN');
+                let result = '';
+                if (g.winner === 'X') result = `<span class="text-red-600 font-bold">${g.player_x_name}</span> thắng`;
+                else if (g.winner === 'O') result = `<span class="text-blue-600 font-bold">${g.player_o_name}</span> thắng`;
+                else result = '<span class="text-yellow-600 font-bold">Hòa</span>';
+
+                html += `<div class="bg-white rounded-xl p-3 border border-purple-100 shadow-sm">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <span class="text-red-600 font-semibold">${g.player_x_name}</span>
+                            <span class="text-gray-400 mx-1">vs</span>
+                            <span class="text-blue-600 font-semibold">${g.player_o_name}</span>
+                        </div>
+                        <div class="text-xs text-gray-400">${g.total_moves} nước</div>
+                    </div>
+                    <div class="flex justify-between mt-1">
+                        <div class="text-sm">${result}</div>
+                        <div class="text-xs text-gray-400">${date}</div>
+                    </div>
+                </div>`;
+            });
+            html += '</div>';
+            statsContent.innerHTML = html;
+        }
+
+        showLeaderboardBtn.addEventListener('click', () => openStats('leaderboard'));
+        showHistoryBtn.addEventListener('click', () => openStats('history'));
+        statsBtn.addEventListener('click', () => openStats('leaderboard'));
+        closeStatsBtn.addEventListener('click', () => statsModal.classList.add('hidden'));
+        tabLeaderboard.addEventListener('click', () => { currentTab = 'leaderboard'; updateTabUI(); loadStatsData(); });
+        tabHistory.addEventListener('click', () => { currentTab = 'history'; updateTabUI(); loadStatsData(); });
+
+        // ========== Game Logic ==========
 
         // Initialize game board
         function initBoard() {
@@ -230,23 +524,19 @@
 
             if (board[index] !== '' || !gameActive) return;
 
-            // Make move
             makeMove(index, cell);
 
-            // Check for winner
             const winningPattern = checkWinner(index);
             if (winningPattern) {
                 endGame(currentPlayer, winningPattern);
                 return;
             }
 
-            // Check for draw
             if (moveCount >= TOTAL_CELLS) {
                 endGame('draw');
                 return;
             }
 
-            // Switch player
             switchPlayer();
         }
 
@@ -255,20 +545,14 @@
             board[index] = currentPlayer;
             moveHistory.push({ index, player: currentPlayer });
             moveCount++;
-            
+
             cell.textContent = currentPlayer;
             cell.classList.add('cell-pop', 'occupied');
-            
-            // Remove last move indicator from previous cell
+
             const lastMoveCell = document.querySelector('.last-move');
-            if (lastMoveCell) {
-                lastMoveCell.classList.remove('last-move');
-            }
-            
-            // Add last move indicator
+            if (lastMoveCell) lastMoveCell.classList.remove('last-move');
             cell.classList.add('last-move');
-            
-            // Set color based on player
+
             if (currentPlayer === 'X') {
                 cell.classList.add('player-x', 'text-white');
             } else {
@@ -278,58 +562,40 @@
             updateMoveCount();
         }
 
-        // Check for winner (optimized for 5 in a row)
+        // Check for winner
         function checkWinner(lastIndex) {
-            const directions = [
-                [1, 0],                   // Horizontal
-                [0, 1],                   // Vertical
-                [1, 1],                   // Diagonal \
-                [1, -1]                   // Diagonal /
-            ];
-
+            const directions = [[1, 0], [0, 1], [1, 1], [1, -1]];
             const row = Math.floor(lastIndex / BOARD_COLS);
             const col = lastIndex % BOARD_COLS;
 
             for (const [dx, dy] of directions) {
                 const pattern = getWinningPattern(row, col, dx, dy);
-                if (pattern && pattern.length >= WIN_COUNT) {
-                    return pattern;
-                }
+                if (pattern && pattern.length >= WIN_COUNT) return pattern;
             }
             return null;
         }
 
-        // Get winning pattern in a direction
         function getWinningPattern(row, col, dx, dy) {
             const pattern = [{ row, col }];
             const player = board[row * BOARD_COLS + col];
 
-            // Check forward direction
             for (let i = 1; i < WIN_COUNT; i++) {
-                const newRow = row + dx * i;
-                const newCol = col + dy * i;
+                const newRow = row + dx * i, newCol = col + dy * i;
                 if (isValidPosition(newRow, newCol) && board[newRow * BOARD_COLS + newCol] === player) {
                     pattern.push({ row: newRow, col: newCol });
-                } else {
-                    break;
-                }
+                } else break;
             }
 
-            // Check backward direction
             for (let i = 1; i < WIN_COUNT; i++) {
-                const newRow = row - dx * i;
-                const newCol = col - dy * i;
+                const newRow = row - dx * i, newCol = col - dy * i;
                 if (isValidPosition(newRow, newCol) && board[newRow * BOARD_COLS + newCol] === player) {
                     pattern.push({ row: newRow, col: newCol });
-                } else {
-                    break;
-                }
+                } else break;
             }
 
             return pattern.length >= WIN_COUNT ? pattern : null;
         }
 
-        // Check if position is valid
         function isValidPosition(row, col) {
             return row >= 0 && row < BOARD_ROWS && col >= 0 && col < BOARD_COLS;
         }
@@ -337,59 +603,59 @@
         // End game
         function endGame(winner, pattern = null) {
             gameActive = false;
-            
+
             if (winner === 'draw') {
-                gameMessage.textContent = '🤝 Hòa nhau!';
+                gameMessage.textContent = 'Hòa nhau!';
                 gameMessage.className = 'text-center mt-4 h-10 text-lg md:text-xl font-bold text-yellow-300 drop-shadow-lg';
             } else {
                 scores[winner]++;
                 updateScores();
-                gameMessage.textContent = `🎉 Người ${winner} thắng!`;
+                const winnerName = winner === 'X' ? playerX.name : playerO.name;
+                gameMessage.textContent = `${winnerName} thắng!`;
                 gameMessage.className = 'text-center mt-4 h-10 text-lg md:text-xl font-bold text-green-300 drop-shadow-lg';
-                
-                // Highlight winning cells
+
                 if (pattern) {
                     pattern.forEach(({ row, col }) => {
                         const index = row * BOARD_COLS + col;
-                        const cell = gameBoard.children[index];
-                        cell.classList.add('winning-cell');
+                        gameBoard.children[index].classList.add('winning-cell');
                     });
                 }
             }
+
+            // Auto-save game to DB
+            if (playerX && playerO) {
+                saveGame(winner).catch(err => console.warn('Save game error:', err));
+            }
         }
 
-        // Switch player
         function switchPlayer() {
             currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
             updateTurnIndicator();
         }
 
-        // Update turn indicator
         function updateTurnIndicator() {
-            currentPlayerSpan.textContent = currentPlayer;
+            const name = currentPlayer === 'X' ? (playerX?.name || 'X') : (playerO?.name || 'O');
+            currentPlayerSpan.textContent = name;
             if (currentPlayer === 'X') {
                 turnIndicator.className = 'turn-indicator inline-block px-6 py-3 rounded-full bg-gradient-to-r from-red-600 to-red-700 text-white font-bold shadow-lg text-lg';
-                playerXStatus.textContent = '⬅️ Đang chơi';
+                playerXStatus.textContent = 'Đang chơi';
                 playerOStatus.textContent = '';
             } else {
                 turnIndicator.className = 'turn-indicator inline-block px-6 py-3 rounded-full bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold shadow-lg text-lg';
                 playerXStatus.textContent = '';
-                playerOStatus.textContent = '⬅️ Đang chơi';
+                playerOStatus.textContent = 'Đang chơi';
             }
         }
 
-        // Update scores display
         function updateScores() {
             scoreX.textContent = scores.X;
             scoreO.textContent = scores.O;
         }
 
-        // Update move count
         function updateMoveCount() {
             moveCountDisplay.textContent = `Nước: ${moveCount}`;
         }
 
-        // Undo last move
         function undoMove() {
             if (moveHistory.length === 0 || !gameActive) return;
 
@@ -401,26 +667,18 @@
             cell.textContent = '';
             cell.className = 'game-cell aspect-square bg-white rounded-sm shadow-sm border border-purple-200 text-sm md:text-base font-bold';
 
-            // Update last move indicator
             const lastMoveCell = document.querySelector('.last-move');
-            if (lastMoveCell) {
-                lastMoveCell.classList.remove('last-move');
-            }
+            if (lastMoveCell) lastMoveCell.classList.remove('last-move');
             if (moveHistory.length > 0) {
-                const prevMove = moveHistory[moveHistory.length - 1];
-                gameBoard.children[prevMove.index].classList.add('last-move');
+                gameBoard.children[moveHistory[moveHistory.length - 1].index].classList.add('last-move');
             }
 
-            // Switch back to previous player
             currentPlayer = lastMove.player;
             updateTurnIndicator();
             updateMoveCount();
-            
-            // Clear any game message
             gameMessage.textContent = '';
         }
 
-        // Restart game (new round)
         function restartGame() {
             board = new Array(TOTAL_CELLS).fill('');
             gameActive = true;
@@ -429,8 +687,7 @@
             moveHistory = [];
             moveCount = 0;
 
-            const cells = gameBoard.children;
-            for (let cell of cells) {
+            for (let cell of gameBoard.children) {
                 cell.textContent = '';
                 cell.className = 'game-cell aspect-square bg-white rounded-sm shadow-sm border border-purple-200 text-sm md:text-base font-bold';
             }
@@ -441,11 +698,17 @@
             updateTurnIndicator();
         }
 
-        // Reset all scores
         function resetAll() {
             scores = { X: 0, O: 0 };
             roundNumber = 1;
             updateScores();
+            // Show player modal again
+            playerX = null;
+            playerO = null;
+            playerXName.textContent = 'Người X';
+            playerOName.textContent = 'Người O';
+            playerModal.classList.remove('hidden');
+            gameActive = false;
             restartGame();
         }
 
@@ -454,9 +717,10 @@
         undoBtn.addEventListener('click', undoMove);
         resetBtn.addEventListener('click', resetAll);
 
-        // Initialize game
+        // Initialize
         initBoard();
         updateTurnIndicator();
+        initDB();
     </script>
 </body>
 </html>
